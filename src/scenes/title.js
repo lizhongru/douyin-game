@@ -13,6 +13,8 @@ class Title {
   enter(game) {
     this.hasProgress = !!game.state.story.started;
     this.savedStep = game.state.story.currentStep || 0;
+    this.chapter1Done = Array.isArray(game.state.story.completedChapters) &&
+      game.state.story.completedChapters.indexOf(1) >= 0;
     game.audio.bgm(0.5);
     game.audio.rain(0.4);
   }
@@ -57,19 +59,32 @@ class Title {
     ctx.fillStyle = C.gold;
     ctx.save(); ctx.translate(W / 2, ty + 58); ctx.rotate(Math.PI / 4); ctx.fillRect(-8, -8, 16, 16); ctx.restore();
     text(ctx, 'WHISPERS OF OLD THINGS', W / 2, ty + 96, 24, 'rgba(246,234,214,0.8)', 'center');
-    text(ctx, '第一章 · 八音盒与失踪的店主', W / 2, ty + 138, 30, C.gold, 'center');
+    text(ctx, this.chapter1Done ? '第一章 · 八音盒的秘密已被揭开' : '第一章 · 八音盒与失踪的店主', W / 2, ty + 138, 27, C.gold, 'center');
 
     this.btns = [];
     const bw = 420, bh = 92, bx = (W - bw) / 2;
     let by = H * 0.56;
-    if (this.hasProgress) {
+
+    if (this.chapter1Done) {
+      this.mkBtn(ctx, '进入我的修理铺', bx, by, bw, bh, C.amber, () => {
+        const Shop = require('./shop.js');
+        this.game.setScene(() => new Shop(this.game));
+      });
+      by += bh + 28;
+      this.mkBtn(ctx, '重温第一章', bx, by, bw, bh, C.teal, () => this.game.startChapter(0));
+    } else if (this.hasProgress) {
       this.mkBtn(ctx, '继续昨夜', bx, by, bw, bh, C.amber, () => this.game.startChapter(this.savedStep));
       by += bh + 34;
+      this.mkBtn(ctx, '重新开始', bx, by, bw, bh, C.teal, () => {
+        this.game.resetProgress();
+        this.game.startChapter(0);
+      });
+    } else {
+      this.mkBtn(ctx, '推开那扇门', bx, by, bw, bh, C.teal, () => {
+        this.game.resetProgress();
+        this.game.startChapter(0);
+      });
     }
-    this.mkBtn(ctx, this.hasProgress ? '重新开始' : '推开那扇门', bx, by, bw, bh, C.teal, () => {
-      this.game.resetProgress();
-      this.game.startChapter(0);
-    });
 
     const sx = W - 80, sy = 80, sm = this.game.audio.muted;
     ctx.beginPath(); ctx.arc(sx, sy, 36, 0, Math.PI * 2);
